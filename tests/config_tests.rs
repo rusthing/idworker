@@ -15,6 +15,25 @@ mod config_tests {
             .expect("Fail to build");
     }
 
+    /// `epoch` 按 `epoch_precision` 的单位计数，校验时必须先把当前时间换算到同一量纲；
+    /// 早先的实现直接拿毫秒的 `now` 比较，会把默认精度下合法的 epoch 误判成未来时间。
+    #[test]
+    fn test_epoch_is_compared_in_timestamp_units() {
+        assert_eq!(IdWorkerConfig::default().epoch, 17_672_256_000_000);
+        IdWorkerConfig::builder()
+            .epoch(17_672_256_000_000)
+            .build()
+            .expect("0.1ms 单位的 epoch 应通过校验");
+
+        // 同一量纲下真正超过当前时间（约 2176 年）才应被拒
+        assert!(
+            IdWorkerConfig::builder()
+                .epoch(17_672_256_000_000 * 10)
+                .build()
+                .is_err()
+        );
+    }
+
     #[test]
     #[should_panic]
     fn test_data_center_out_of_range1() {

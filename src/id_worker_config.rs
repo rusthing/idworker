@@ -1,11 +1,18 @@
 use crate::IdWorkerError;
 use crate::internal::id_worker_utils::IdWorkerUtils;
 use serde::{Deserialize, Serialize};
-use std::time::{SystemTime, UNIX_EPOCH};
 use typed_builder::TypedBuilder;
 
 /// 时间戳最小位数(时间戳位数是自动计算的，但是至少保留41位，能记录69年，42位是139年，43位是279年)
 const TIMESTAMP_MIN_BITS: u8 = 41;
+
+/// 默认基准时间：2026-01-01T00:00:00Z 按默认精度 0.1ms（`epoch_precision = 1`）换算，
+/// 即 `1_767_225_600_000 ms × 10`。
+///
+/// 单位随 `epoch_precision` 走：只有 `epoch_precision = 1` 时这个常量才是对的。
+/// 1.5.0 及更早版本的默认值 `1_758_159_446_615` 对应 1975 年的时间原点、
+/// 时间戳约 44 位；换成 2026 起点后时间戳约 39 位，省出的 5 位留给节点与序列号。
+const DEFAULT_EPOCH: u64 = 17_672_256_000_000;
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub enum Mode {
@@ -28,10 +35,13 @@ pub struct IdWorkerConfig {
     pub mode: Mode,
     /// 基准时间，按 [`Self::epoch_precision`] 的时间戳单位计数（**不是毫秒**）
     ///
-    /// 默认 `1758159446615` 配默认精度 `1`（0.1ms）时，时间轴原点落在 1975 年；
-    /// 想让 ID 里带真实时间只需要保证「同一精度下不再变动」，改这个值等于改 ID 的
-    /// 时间轴，**上线后不要再动**。
-    #[builder(default = 1758159446615)]
+    /// 默认 `17_672_256_000_000`，按默认精度 `1`（0.1ms）换算即 2026-01-01T00:00:00Z：
+    /// 时间轴原点落在 2026 年，生成的时间戳目前约 39 位。
+    /// （1.5.0 及更早版本的默认值是 `1_758_159_446_615`，原点落在 1975 年、时间戳约 44 位。）
+    ///
+    /// 改这个值等于改 ID 的时间轴：**同一套库上线后不要再动**，改了新旧 ID 不可比，
+    /// 按 ID 排序会错乱。升级版本时如果沿用了旧默认值，要么全量升级，要么显式写上旧值。
+    #[builder(default = DEFAULT_EPOCH)]
     pub epoch: u64,
     /// 时间戳精度的十进制指数：时间戳单位 = `10^(3 - precision)` 微秒
     ///
@@ -60,11 +70,12 @@ pub struct IdWorkerConfig {
     pub node: Option<u8>,
     /// 节点ID位数(默认为6，即 64 个节点编号)
     ///
-    /// 位宽预算：时间戳按当前时间约占 44 位，`data_center_bits + node_bits` +
-    /// `sequence_bits` 要留在这 19 位之内（默认 `0 + 6 + 12 = 18`）。
+    /// 位宽预算：按默认 epoch（2026-01-01）与默认精度，时间戳现在约占 39 位，
+    /// `data_center_bits + node_bits` + `sequence_bits` 要留在这 24 位之内
+    /// （默认 `0 + 6 + 12 = 18`）。
     ///
-    /// 取 6 而不是 7：7 位刚好卡满 63 位，时间戳一旦进位到 45 位（约 2031 年）
-    /// `validate()` 就会失败、服务起不来；6 位能撑到时间戳 45 位仍不越界。
+    /// 默认取 6 而不是 7：时间戳涨到 44 位（约 2082 年）后，7 位刚好卡满 63 位
+    /// `validate()` 就会失败、服务起不来；6 位能把这条线推到 45 位（约 2137 年）。
     /// 需要更多编号应降低 `epoch_precision` 或调大 `epoch`，而不是继续加位宽。
     #[builder(default = 6)]
     pub node_bits: u8,
@@ -93,18 +104,20 @@ impl IdWorkerConfig {
             ..
         } = self;
 
-        let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis() as u64;
-
-        if *epoch > now {
-            Err(IdWorkerError::Config(format!(
-                "epoch {epoch} cannot be greater than current timestamp"
-            )))?;
-        }
-
         // 时间戳单位 = 10^(3-precision) 微秒；范围收窄到 -3..=3，保证 10^n 不溢出
         if !(-3..=3).contains(epoch_precision) {
             Err(IdWorkerError::Config(format!(
                 "epoch_precision {epoch_precision} is out of range (-3..=3)"
+            )))?;
+        }
+
+        // `epoch` 按「时间戳单位」计数，与毫秒时间不同量纲：这里必须先把当前时间
+        // 换算到同一单位再比较，否则默认精度（0.1ms）下的 epoch 会被误判成未来时间。
+        let now = IdWorkerUtils::calc_timestamp(0, *epoch_precision)?;
+        if *epoch > now {
+            Err(IdWorkerError::Config(format!(
+                "epoch {epoch} cannot be greater than current timestamp {now} \
+                 (both counted in 10^(3 - epoch_precision) µs, epoch_precision = {epoch_precision})"
             )))?;
         }
 
@@ -174,7 +187,7 @@ impl Default for IdWorkerConfig {
     fn default() -> Self {
         IdWorkerConfig {
             mode: Mode::Normal,
-            epoch: 1758159446615,
+            epoch: DEFAULT_EPOCH,
             epoch_precision: 1,
             data_center: 0,
             data_center_bits: 0,
