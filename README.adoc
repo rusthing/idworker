@@ -18,7 +18,6 @@ A high-performance distributed ID generator library for Rust, implementing Snowf
 * Thread-safe ID generation
 * Configurable parameters (timestamps, data centers, nodes)
 * Comprehensive benchmark tests
-* Zero dependencies in production code
 
 == Installation
 
@@ -28,7 +27,7 @@ Add this to your `Cargo.toml`:
 ----
 [dependencies]
 # IdWorkerGenerator / setup_id_worker / next_id 在 utils feature 下
-idworker = { version = "1.4.0", features = ["utils"] }
+idworker = { version = "1.5.0", features = ["utils"] }
 ----
 
 == Usage
@@ -42,7 +41,8 @@ use idworker::{IdWorkerConfig, IdWorkerGenerator, Mode};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = IdWorkerConfig::builder()
         .mode(Mode::Normal)
-        .epoch(1609459200000)      // 基准时间戳（毫秒）
+        .epoch(1609459200000)      // 基准时间（与本例 epoch_precision = 0 同量纲：毫秒）
+        .epoch_precision(0)        // 时间戳精度：0 = 1ms；默认 1 = 0.1ms，epoch 要按 0.1ms 计数
         .data_center(0)            // 数据中心编号
         .node(1)                   // 节点编号（同一 epoch 下每个实例必须不同）
         .build()?;
