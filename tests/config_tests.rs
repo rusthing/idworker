@@ -19,11 +19,11 @@ mod config_tests {
     /// 早先的实现直接拿毫秒的 `now` 比较，会把默认精度下合法的 epoch 误判成未来时间。
     #[test]
     fn test_epoch_is_compared_in_timestamp_units() {
-        assert_eq!(IdWorkerConfig::default().epoch, 1_758_159_446_615);
+        assert_eq!(IdWorkerConfig::default().epoch, 17_908_128_000_000);
 
-        // 0.1ms 单位（毫秒值的 10 倍）的合法 epoch 必须能过校验
+        // 0.1ms 单位（毫秒值 × 10）的合法 epoch 必须能过校验
         IdWorkerConfig::builder()
-            .epoch(17_581_594_466_150)
+            .epoch(17_672_256_000_000)
             .build()
             .expect("0.1ms 单位的 epoch 应通过校验");
 

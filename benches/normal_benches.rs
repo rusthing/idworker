@@ -5,7 +5,7 @@ use std::hint::black_box;
 fn bench_fast_id_worker_normal(c: &mut Criterion) {
     let config = IdWorkerConfig::builder()
         .mode(Mode::Fastest)
-        .epoch(1_758_159_446_615)
+        .epoch(17_908_128_000_000)
         .build()
         .expect("Failed to build id worker config");
     let id_worker = IdWorkerGenerator::generate(config).expect("Failed to generate id worker");
@@ -18,7 +18,7 @@ fn bench_fast_id_worker_normal(c: &mut Criterion) {
 fn bench_snowflake_id_worker_normal(c: &mut Criterion) {
     let config = IdWorkerConfig::builder()
         .mode(Mode::Normal)
-        .epoch(1_758_159_446_615)
+        .epoch(17_908_128_000_000)
         .build()
         .expect("Failed to build id worker config");
 
@@ -32,13 +32,13 @@ fn bench_snowflake_id_worker_normal(c: &mut Criterion) {
 fn bench_multiple_workers_normal(c: &mut Criterion) {
     let config1 = IdWorkerConfig::builder()
         .mode(Mode::Normal)
-        .epoch(1_758_159_446_615)
+        .epoch(17_908_128_000_000)
         .build()
         .expect("Failed to build id worker config");
 
     let config2 = IdWorkerConfig::builder()
         .mode(Mode::Fastest)
-        .epoch(1_758_159_446_615)
+        .epoch(17_908_128_000_000)
         .build()
         .expect("Failed to build id worker config");
 
