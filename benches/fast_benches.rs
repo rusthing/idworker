@@ -7,7 +7,7 @@ use std::thread;
 fn bench_single_thread_id_generation(c: &mut Criterion) {
     let config = IdWorkerConfig::builder()
         .mode(Mode::Fastest)
-        .epoch(17_672_256_000_000)
+        .epoch(1_758_159_446_615)
         .data_center(1)
         .data_center_bits(5)
         .node(1)
@@ -25,7 +25,7 @@ fn bench_single_thread_id_generation(c: &mut Criterion) {
 fn bench_multi_thread_id_generation(c: &mut Criterion) {
     let config = IdWorkerConfig::builder()
         .mode(Mode::Fastest)
-        .epoch(17_672_256_000_000)
+        .epoch(1_758_159_446_615)
         .data_center(1)
         .data_center_bits(5)
         .node(1)
@@ -60,7 +60,7 @@ fn bench_multi_thread_id_generation(c: &mut Criterion) {
 fn bench_id_generation_throughput(c: &mut Criterion) {
     let config = IdWorkerConfig::builder()
         .mode(Mode::Fastest)
-        .epoch(17_672_256_000_000)
+        .epoch(1_758_159_446_615)
         .data_center(1)
         .data_center_bits(5)
         .node(1)

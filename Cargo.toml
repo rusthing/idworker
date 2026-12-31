@@ -32,10 +32,13 @@ criterion = "0.8.2"
 [[bench]]
 name = "fast_benches"
 harness = false
+# bench 用 IdWorkerGenerator::next_id，属于 utils feature
+required-features = ["utils"]
 
 [[bench]]
 name = "normal_benches"
 harness = false
+required-features = ["utils"]
 
 [patch.crates-io]
 wheel-rs = { path = "../wheel-rs" }
